@@ -16,13 +16,13 @@ Tool for creating atomic PRs for large changes.
 ## Installation
 
 ```bash
-npm install -g atomic-pr
+npm install -g @fczbkk/atomic-pr
 ```
 
 Or use locally in a project:
 
 ```bash
-npm install --save-dev atomic-pr
+npm install --save-dev @fczbkk/atomic-pr
 ```
 
 ## Usage
