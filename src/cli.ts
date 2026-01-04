@@ -18,6 +18,7 @@ program
   .option('-f, --files <files...>', 'Specific files to group (instead of auto-detecting changed files)')
   .option('-a, --action <mode>', 'Action to perform: dry-run (default), draft, or pr', 'dry-run')
   .option('--message <text>', 'PR description message')
+  .option('-b, --branch-prefix <prefix>', 'Custom branch name prefix (default: atomic-pr)', 'atomic-pr')
   .parse(process.argv);
 
 const options = program.opts();
@@ -134,7 +135,7 @@ async function main() {
       const title = `Atomic PR ${groupNumber}/${groups.length}${group.owners.length > 0 ? ` - ${group.owners.join(', ')}` : ''}`;
       
       try {
-        const prUrl = await createPullRequest(repoRoot, group, title, message, isDraft);
+        const prUrl = await createPullRequest(repoRoot, group, title, message, isDraft, options.branchPrefix);
         console.log(`Group ${groupNumber}: Created PR - ${prUrl}`);
         successCount++;
       } catch (error) {

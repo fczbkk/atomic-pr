@@ -55,7 +55,8 @@ export async function createPullRequest(
   group: FileGroup,
   title: string,
   message: string,
-  isDraft: boolean
+  isDraft: boolean,
+  branchPrefix: string = 'atomic-pr'
 ): Promise<string> {
   let currentBranch: string;
   let branchCreated = false;
@@ -83,7 +84,7 @@ export async function createPullRequest(
   }
 
   // Create a new branch for this group
-  const branchName = `atomic-pr/${Date.now()}-${Math.random().toString(36).substring(7)}`;
+  const branchName = `${branchPrefix}/${Date.now()}-${Math.random().toString(36).substring(7)}`;
   
   try {
     execSync(`git checkout -b ${branchName}`, { cwd: repoRoot });
