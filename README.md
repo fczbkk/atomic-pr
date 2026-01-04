@@ -125,5 +125,5 @@ The tool supports standard CODEOWNERS file format:
 
 ## License
 
-ISC
+MIT
 
