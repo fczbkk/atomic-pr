@@ -51,6 +51,7 @@ This will:
   - `draft` - Create draft pull requests
   - `pr` - Create pull requests ready for review
 - `--message <text>` - PR description message (required for `draft` and `pr` actions, will prompt if not provided)
+- `-b, --branch-prefix <prefix>` - Custom branch name prefix (default: `atomic-pr`)
 - `-V, --version` - Output the version number
 - `-h, --help` - Display help
 
@@ -80,6 +81,12 @@ atomic-pr --action draft --message "Refactoring to improve code quality"
 ```bash
 atomic-pr --action pr
 # You will be prompted to enter a PR description
+```
+
+**Use a custom branch prefix:**
+```bash
+atomic-pr --action draft --message "Refactoring" --branch-prefix feature/refactor
+# Creates branches like: feature/refactor/1704398829123-a1b2c3d
 ```
 
 **Dry run to preview groups (default behavior):**
@@ -113,6 +120,8 @@ atomic-pr --action dry-run
    
    When creating PRs:
    - Each group gets its own branch and pull request
+   - Branch names follow the pattern: `<prefix>/<timestamp>-<random>` (e.g., `atomic-pr/1704398829123-a1b2c3d`)
+   - The prefix can be customized using the `--branch-prefix` option (default: `atomic-pr`)
    - PR titles include the group number and owners
    - All PRs use the same description message (provided via `--message` or interactive prompt)
    - Requires GitHub CLI (`gh`) to be installed and authenticated
