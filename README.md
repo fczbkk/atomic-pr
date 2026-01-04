@@ -6,6 +6,13 @@ Tool for creating atomic PRs for large changes.
 
 `atomic-pr` is a CLI tool that helps you break down large changesets into smaller, more manageable pull requests. It intelligently groups changed files based on CODEOWNERS and allows you to further split groups by a maximum file count.
 
+## Prerequisites
+
+- **Git**: The tool requires Git to be installed
+- **GitHub CLI** (`gh`): Required only if you want to create pull requests (for `--action draft` or `--action pr`)
+  - Install from: https://cli.github.com/
+  - Must be authenticated: Run `gh auth login` before using PR creation features
+
 ## Installation
 
 ```bash
@@ -39,6 +46,11 @@ This will:
 - `-r, --repo <path>` - Path to repository root (default: current directory)
 - `-f, --files <files...>` - Specific files to group (instead of auto-detecting changed files)
 - `-m, --max-size <number>` - Maximum number of files per group
+- `-a, --action <mode>` - Action to perform after grouping:
+  - `dry-run` (default) - Display groups without creating PRs
+  - `draft` - Create draft pull requests
+  - `pr` - Create pull requests ready for review
+- `--message <text>` - PR description message (required for `draft` and `pr` actions, will prompt if not provided)
 - `-V, --version` - Output the version number
 - `-h, --help` - Display help
 
@@ -59,6 +71,24 @@ atomic-pr --max-size 5
 atomic-pr --repo /path/to/repo
 ```
 
+**Create draft PRs with a custom message:**
+```bash
+atomic-pr --action draft --message "Refactoring to improve code quality"
+```
+
+**Create PRs ready for review (interactive message prompt):**
+```bash
+atomic-pr --action pr
+# You will be prompted to enter a PR description
+```
+
+**Dry run to preview groups (default behavior):**
+```bash
+atomic-pr
+# or explicitly:
+atomic-pr --action dry-run
+```
+
 ## How It Works
 
 1. **CODEOWNERS Detection**: The tool searches for a CODEOWNERS file in standard locations:
@@ -75,6 +105,17 @@ atomic-pr --repo /path/to/repo
 3. **Size Limiting**: If the `--max-size` option is provided:
    - Groups exceeding the limit are split into smaller chunks
    - Each chunk maintains the same owner information
+
+4. **Pull Request Creation**: Based on the `--action` option:
+   - **dry-run** (default): Only displays the groups without creating any PRs
+   - **draft**: Creates draft PRs for each group
+   - **pr**: Creates regular PRs ready for review
+   
+   When creating PRs:
+   - Each group gets its own branch and pull request
+   - PR titles include the group number and owners
+   - All PRs use the same description message (provided via `--message` or interactive prompt)
+   - Requires GitHub CLI (`gh`) to be installed and authenticated
 
 ## Example Output
 
