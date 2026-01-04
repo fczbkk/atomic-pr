@@ -5,16 +5,37 @@ import { execSync } from 'child_process';
  */
 export function getChangedFiles(repoRoot: string): string[] {
   try {
-    // Get all changed files (staged, unstaged, and untracked)
-    const output = execSync('git diff --name-only HEAD && git ls-files --others --exclude-standard', {
-      cwd: repoRoot,
-      encoding: 'utf-8',
-    });
+    const files = new Set<string>();
 
-    return output
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
+    // Get modified and staged files
+    try {
+      const diffOutput = execSync('git diff --name-only HEAD', {
+        cwd: repoRoot,
+        encoding: 'utf-8',
+      });
+      diffOutput.split('\n').forEach(line => {
+        const trimmed = line.trim();
+        if (trimmed) files.add(trimmed);
+      });
+    } catch (e) {
+      // Ignore error if no diff
+    }
+
+    // Get untracked files
+    try {
+      const untrackedOutput = execSync('git ls-files --others --exclude-standard', {
+        cwd: repoRoot,
+        encoding: 'utf-8',
+      });
+      untrackedOutput.split('\n').forEach(line => {
+        const trimmed = line.trim();
+        if (trimmed) files.add(trimmed);
+      });
+    } catch (e) {
+      // Ignore error if no untracked files
+    }
+
+    return Array.from(files);
   } catch (error) {
     // If not in a git repository or other error, return empty array
     console.error('Error getting changed files:', error);

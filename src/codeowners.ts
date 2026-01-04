@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { minimatch } from 'minimatch';
 
 export interface CodeOwnerRule {
   pattern: string;
@@ -66,32 +67,21 @@ export function findCodeowners(repoRoot: string): string | null {
 function matchPattern(filePath: string, pattern: string): boolean {
   // Normalize paths
   const normalizedFile = filePath.replace(/\\/g, '/');
-  const normalizedPattern = pattern.replace(/\\/g, '/');
+  let normalizedPattern = pattern.replace(/\\/g, '/');
 
-  // Convert glob pattern to regex
-  // This is a simplified implementation - a full implementation would use a glob library
-  let regexPattern = normalizedPattern
-    .replace(/\./g, '\\.')
-    .replace(/\*/g, '.*')
-    .replace(/\?/g, '.');
-
-  // If pattern starts with /, it's from root
+  // Handle patterns that start with / (match from root)
   if (normalizedPattern.startsWith('/')) {
-    regexPattern = '^' + regexPattern.slice(1);
-  } else {
-    // Otherwise it can match anywhere
-    regexPattern = '(^|/)' + regexPattern;
+    normalizedPattern = normalizedPattern.slice(1);
   }
 
-  // If pattern ends with /, it matches directories
+  // Handle patterns that end with / (directory patterns)
   if (normalizedPattern.endsWith('/')) {
-    regexPattern = regexPattern + '.*';
+    // Match files within this directory
+    normalizedPattern = normalizedPattern + '**';
   }
 
-  regexPattern = regexPattern + '$';
-
-  const regex = new RegExp(regexPattern);
-  return regex.test(normalizedFile);
+  // Use minimatch for pattern matching
+  return minimatch(normalizedFile, normalizedPattern, { matchBase: !pattern.startsWith('/') });
 }
 
 /**

@@ -1,0 +1,14 @@
+# CODEOWNERS for atomic-pr project
+
+# TypeScript source files
+*.ts @team-backend
+
+# Test files
+*test.ts @team-qa @team-backend
+
+# Configuration files
+*.json @team-devops
+*.js @team-devops
+
+# Documentation
+*.md @team-docs
