@@ -112,13 +112,15 @@ export async function createPullRequest(
     // Push the branch
     execSync(`git push -u origin ${branchName}`, { cwd: repoRoot });
 
-    // Create PR using GitHub CLI - write body to temp file
+    // Create PR using GitHub CLI - write body to temp file to avoid shell injection
     const bodyFile = path.join(os.tmpdir(), `pr-body-${Date.now()}.txt`);
     fs.writeFileSync(bodyFile, message, 'utf-8');
     
     try {
+      // Escape title for shell - escape backslashes first, then quotes
+      const escapedTitle = title.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
       const draftFlag = isDraft ? '--draft' : '';
-      const prCommand = `gh pr create --title "${title.replace(/"/g, '\\"')}" --body-file "${bodyFile}" --base ${baseBranch} ${draftFlag}`;
+      const prCommand = `gh pr create --title "${escapedTitle}" --body-file "${bodyFile}" --base ${baseBranch} ${draftFlag}`;
       const prUrl = execSync(prCommand, {
         cwd: repoRoot,
         encoding: 'utf-8',
