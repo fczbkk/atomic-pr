@@ -2,9 +2,10 @@
 
 import { Command } from 'commander';
 import * as path from 'path';
+import * as readline from 'readline';
 import { findCodeowners, parseCodeowners } from './codeowners';
 import { createAtomicGroups } from './grouping';
-import { getChangedFiles } from './git';
+import { getChangedFiles, createPullRequest } from './git';
 
 const program = new Command();
 
@@ -15,11 +16,30 @@ program
   .option('-m, --max-size <number>', 'Maximum number of files per group', parseInt)
   .option('-r, --repo <path>', 'Path to repository root', process.cwd())
   .option('-f, --files <files...>', 'Specific files to group (instead of auto-detecting changed files)')
+  .option('-a, --action <mode>', 'Action to perform: dry-run (default), draft, or pr', 'dry-run')
+  .option('--message <text>', 'PR description message')
   .parse(process.argv);
 
 const options = program.opts();
 
-function main() {
+/**
+ * Prompt user for PR message if not provided
+ */
+async function promptForMessage(): Promise<string> {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout
+  });
+
+  return new Promise((resolve) => {
+    rl.question('Please enter the PR description message: ', (answer) => {
+      rl.close();
+      resolve(answer.trim());
+    });
+  });
+}
+
+async function main() {
   const repoRoot = path.resolve(options.repo);
   const maxSize = options.maxSize;
 
@@ -79,10 +99,46 @@ function main() {
     });
     console.log();
   });
+
+  // Handle PR creation based on action mode
+  const action = options.action;
+  if (action !== 'dry-run') {
+    // Get PR message
+    let message = options.message;
+    if (!message) {
+      message = await promptForMessage();
+      if (!message) {
+        console.log('\nNo message provided. Exiting without creating PRs.');
+        return;
+      }
+    }
+
+    // Create PRs for each group
+    const isDraft = action === 'draft';
+    console.log(`\nCreating ${isDraft ? 'draft ' : ''}PRs...\n`);
+
+    for (let i = 0; i < groups.length; i++) {
+      const group = groups[i];
+      const groupNumber = i + 1;
+      const title = `Atomic PR ${groupNumber}/${groups.length}${group.owners.length > 0 ? ` - ${group.owners.join(', ')}` : ''}`;
+      
+      try {
+        const prUrl = await createPullRequest(repoRoot, group, title, message, isDraft);
+        console.log(`Group ${groupNumber}: Created PR - ${prUrl}`);
+      } catch (error) {
+        console.error(`Group ${groupNumber}: Failed to create PR -`, error);
+      }
+    }
+    
+    console.log('\nAll PRs created successfully!');
+  }
 }
 
 try {
-  main();
+  main().catch(error => {
+    console.error('Error:', error);
+    process.exit(1);
+  });
 } catch (error) {
   console.error('Error:', error);
   process.exit(1);
