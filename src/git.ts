@@ -1,4 +1,7 @@
 import { execSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as os from 'os';
 import { FileGroup } from './grouping';
 
 /**
@@ -54,11 +57,18 @@ export async function createPullRequest(
   message: string,
   isDraft: boolean
 ): Promise<string> {
-  // Get current branch
-  const currentBranch = execSync('git rev-parse --abbrev-ref HEAD', {
-    cwd: repoRoot,
-    encoding: 'utf-8',
-  }).trim();
+  let currentBranch: string;
+  let branchCreated = false;
+  
+  try {
+    // Get current branch
+    currentBranch = execSync('git rev-parse --abbrev-ref HEAD', {
+      cwd: repoRoot,
+      encoding: 'utf-8',
+    }).trim();
+  } catch (error) {
+    throw new Error(`Failed to get current branch: ${error}`);
+  }
 
   // Get default branch (main or master)
   let baseBranch: string;
@@ -74,9 +84,11 @@ export async function createPullRequest(
 
   // Create a new branch for this group
   const branchName = `atomic-pr/${Date.now()}-${Math.random().toString(36).substring(7)}`;
-  execSync(`git checkout -b ${branchName}`, { cwd: repoRoot });
-
+  
   try {
+    execSync(`git checkout -b ${branchName}`, { cwd: repoRoot });
+    branchCreated = true;
+
     // Stage and commit only the files in this group
     for (const file of group.files) {
       try {
@@ -86,24 +98,44 @@ export async function createPullRequest(
       }
     }
 
-    // Create commit
+    // Create commit - write message to temp file to avoid shell injection
+    const tmpFile = path.join(os.tmpdir(), `commit-msg-${Date.now()}.txt`);
     const commitMessage = `${title}\n\n${message}`;
-    execSync(`git commit -m "${commitMessage.replace(/"/g, '\\"')}"`, { cwd: repoRoot });
+    fs.writeFileSync(tmpFile, commitMessage, 'utf-8');
+    
+    try {
+      execSync(`git commit -F "${tmpFile}"`, { cwd: repoRoot });
+    } finally {
+      fs.unlinkSync(tmpFile);
+    }
 
     // Push the branch
     execSync(`git push -u origin ${branchName}`, { cwd: repoRoot });
 
-    // Create PR using GitHub CLI
-    const draftFlag = isDraft ? '--draft' : '';
-    const prCommand = `gh pr create --title "${title.replace(/"/g, '\\"')}" --body "${message.replace(/"/g, '\\"')}" --base ${baseBranch} ${draftFlag}`;
-    const prUrl = execSync(prCommand, {
-      cwd: repoRoot,
-      encoding: 'utf-8',
-    }).trim();
-
-    return prUrl;
+    // Create PR using GitHub CLI - write body to temp file
+    const bodyFile = path.join(os.tmpdir(), `pr-body-${Date.now()}.txt`);
+    fs.writeFileSync(bodyFile, message, 'utf-8');
+    
+    try {
+      const draftFlag = isDraft ? '--draft' : '';
+      const prCommand = `gh pr create --title "${title.replace(/"/g, '\\"')}" --body-file "${bodyFile}" --base ${baseBranch} ${draftFlag}`;
+      const prUrl = execSync(prCommand, {
+        cwd: repoRoot,
+        encoding: 'utf-8',
+      }).trim();
+      
+      return prUrl;
+    } finally {
+      fs.unlinkSync(bodyFile);
+    }
+  } catch (error) {
+    throw new Error(`Failed to create PR: ${error}`);
   } finally {
-    // Switch back to original branch
-    execSync(`git checkout ${currentBranch}`, { cwd: repoRoot });
+    // Always switch back to original branch
+    try {
+      execSync(`git checkout ${currentBranch}`, { cwd: repoRoot });
+    } catch (e) {
+      console.error(`Warning: Failed to switch back to branch ${currentBranch}`);
+    }
   }
 }

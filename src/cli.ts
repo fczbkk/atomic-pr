@@ -102,6 +102,14 @@ async function main() {
 
   // Handle PR creation based on action mode
   const action = options.action;
+  
+  // Validate action parameter
+  const validActions = ['dry-run', 'draft', 'pr'];
+  if (!validActions.includes(action)) {
+    console.error(`\nError: Invalid action '${action}'. Must be one of: ${validActions.join(', ')}`);
+    process.exit(1);
+  }
+  
   if (action !== 'dry-run') {
     // Get PR message
     let message = options.message;
@@ -117,6 +125,9 @@ async function main() {
     const isDraft = action === 'draft';
     console.log(`\nCreating ${isDraft ? 'draft ' : ''}PRs...\n`);
 
+    let successCount = 0;
+    let failCount = 0;
+
     for (let i = 0; i < groups.length; i++) {
       const group = groups[i];
       const groupNumber = i + 1;
@@ -125,12 +136,18 @@ async function main() {
       try {
         const prUrl = await createPullRequest(repoRoot, group, title, message, isDraft);
         console.log(`Group ${groupNumber}: Created PR - ${prUrl}`);
+        successCount++;
       } catch (error) {
         console.error(`Group ${groupNumber}: Failed to create PR -`, error);
+        failCount++;
       }
     }
     
-    console.log('\nAll PRs created successfully!');
+    if (failCount === 0) {
+      console.log('\nAll PRs created successfully!');
+    } else {
+      console.log(`\n${successCount} PR(s) created successfully, ${failCount} failed.`);
+    }
   }
 }
 
