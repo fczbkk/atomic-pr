@@ -1,5 +1,5 @@
 {
-  "name": "atomic-pr",
+  "name": "@fczbkk/atomic-pr",
   "version": "1.0.0",
   "description": "Tool for creating atomic PRs for large changes.",
   "main": "dist/index.js",
