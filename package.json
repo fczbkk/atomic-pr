@@ -1,0 +1,24 @@
+{
+  "name": "atomic-pr",
+  "version": "1.0.0",
+  "description": "Tool for creating atomic PRs for large changes.",
+  "main": "dist/index.js",
+  "bin": {
+    "atomic-pr": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prepare": "npm run build"
+  },
+  "keywords": ["git", "pr", "pull-request", "codeowners"],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^25.0.3",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "commander": "^14.0.2"
+  }
+}
