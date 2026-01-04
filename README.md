@@ -51,6 +51,8 @@ This will:
   - `draft` - Create draft pull requests
   - `pr` - Create pull requests ready for review
 - `--message <text>` - PR description message (required for `draft` and `pr` actions, will prompt if not provided)
+- `--title <text>` - PR title to use for all PRs (if not provided, a default title will be generated). Takes precedence over titles extracted from `--message-file`
+- `--message-file <path>` - Path to a markdown file containing the PR message. If the file contains a level 1 heading (`# Title`), it will be used as the PR title (unless `--title` is also provided). Takes precedence over `--message` for the description
 - `-b, --branch-prefix <prefix>` - Custom branch name prefix (default: `atomic-pr`)
 - `-V, --version` - Output the version number
 - `-h, --help` - Display help
@@ -76,6 +78,28 @@ atomic-pr --repo /path/to/repo
 ```bash
 atomic-pr --action draft --message "Refactoring to improve code quality"
 ```
+
+**Create PRs with a custom title:**
+```bash
+atomic-pr --action draft --title "Code Refactoring" --message "Various improvements"
+```
+
+**Create PRs using a markdown file:**
+```bash
+atomic-pr --action draft --message-file ./PR_TEMPLATE.md
+```
+
+Example markdown file (`PR_TEMPLATE.md`):
+```markdown
+# Refactoring to Improve Code Quality
+
+This PR refactors the codebase to improve:
+- Code readability
+- Performance
+- Maintainability
+```
+
+The title "Refactoring to Improve Code Quality" will be extracted from the level 1 heading, and the rest will be used as the PR description.
 
 **Create PRs ready for review (interactive message prompt):**
 ```bash
@@ -122,8 +146,9 @@ atomic-pr --action dry-run
    - Each group gets its own branch and pull request
    - Branch names follow the pattern: `<prefix>/<timestamp>-<random>` (e.g., `atomic-pr/1704398829123-a1b2c3d`)
    - The prefix can be customized using the `--branch-prefix` option (default: `atomic-pr`)
-   - PR titles include the group number and owners
-   - All PRs use the same description message (provided via `--message` or interactive prompt)
+   - PR titles can be customized using `--title`, or auto-generated with group number and owners
+   - PR titles can also be extracted from a markdown file using `--message-file` (from level 1 heading)
+   - All PRs use the same description message (provided via `--message`, `--message-file`, or interactive prompt)
    - Requires GitHub CLI (`gh`) to be installed and authenticated
 
 ## Example Output

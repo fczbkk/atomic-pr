@@ -6,6 +6,7 @@ import * as readline from 'readline';
 import { findCodeowners, parseCodeowners } from './codeowners';
 import { createAtomicGroups } from './grouping';
 import { getChangedFiles, createPullRequest } from './git';
+import { parseMarkdownFile } from './markdown';
 
 const program = new Command();
 
@@ -18,6 +19,8 @@ program
   .option('-f, --files <files...>', 'Specific files to group (instead of auto-detecting changed files)')
   .option('-a, --action <mode>', 'Action to perform: dry-run (default), draft, or pr', 'dry-run')
   .option('--message <text>', 'PR description message')
+  .option('--title <text>', 'PR title (used for all PRs in the batch)')
+  .option('--message-file <path>', 'Path to markdown file containing PR message (and optionally title)')
   .option('-b, --branch-prefix <prefix>', 'Custom branch name prefix (default: atomic-pr)', 'atomic-pr')
   .parse(process.argv);
 
@@ -112,8 +115,31 @@ async function main() {
   }
   
   if (action !== 'dry-run') {
-    // Get PR message
+    // Get PR message and title
     let message = options.message;
+    let customTitle = options.title;
+    
+    // If message-file is provided, read message from it
+    // Note: --message-file takes precedence over --message for the description
+    if (options.messageFile) {
+      const messageFilePath = path.resolve(options.messageFile);
+      try {
+        const parsed = parseMarkdownFile(messageFilePath);
+        
+        // If title was extracted from file and no explicit --title was provided, use it
+        if (parsed.title && !customTitle) {
+          customTitle = parsed.title;
+        }
+        
+        // Use the message from file (this overrides --message if both are provided)
+        message = parsed.message;
+      } catch (error) {
+        console.error(`\nError reading message file '${messageFilePath}':`, error);
+        process.exit(1);
+      }
+    }
+    
+    // If still no message, prompt for it
     if (!message) {
       message = await promptForMessage();
       if (!message) {
@@ -132,7 +158,11 @@ async function main() {
     for (let i = 0; i < groups.length; i++) {
       const group = groups[i];
       const groupNumber = i + 1;
-      const title = `Atomic PR ${groupNumber}/${groups.length}${group.owners.length > 0 ? ` - ${group.owners.join(', ')}` : ''}`;
+      
+      // Use custom title if provided, otherwise generate default title
+      const title = customTitle 
+        ? customTitle
+        : `Atomic PR ${groupNumber}/${groups.length}${group.owners.length > 0 ? ` - ${group.owners.join(', ')}` : ''}`;
       
       try {
         const prUrl = await createPullRequest(repoRoot, group, title, message, isDraft, options.branchPrefix);
