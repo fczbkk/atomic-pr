@@ -51,8 +51,8 @@ This will:
   - `draft` - Create draft pull requests
   - `pr` - Create pull requests ready for review
 - `--message <text>` - PR description message (required for `draft` and `pr` actions, will prompt if not provided)
-- `--title <text>` - PR title to use for all PRs (if not provided, a default title will be generated)
-- `--message-file <path>` - Path to a markdown file containing the PR message. If the file contains a level 1 heading (`# Title`), it will be used as the PR title (unless `--title` is also provided)
+- `--title <text>` - PR title to use for all PRs (if not provided, a default title will be generated). Takes precedence over titles extracted from `--message-file`
+- `--message-file <path>` - Path to a markdown file containing the PR message. If the file contains a level 1 heading (`# Title`), it will be used as the PR title (unless `--title` is also provided). Takes precedence over `--message` for the description
 - `-b, --branch-prefix <prefix>` - Custom branch name prefix (default: `atomic-pr`)
 - `-V, --version` - Output the version number
 - `-h, --help` - Display help

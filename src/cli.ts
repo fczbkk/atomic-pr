@@ -119,18 +119,19 @@ async function main() {
     let message = options.message;
     let customTitle = options.title;
     
-    // If message-file is provided, read from it
+    // If message-file is provided, read message from it
+    // Note: --message-file takes precedence over --message for the description
     if (options.messageFile) {
       const messageFilePath = path.resolve(options.messageFile);
       try {
         const parsed = parseMarkdownFile(messageFilePath);
         
-        // If title was extracted from file and no explicit title was provided, use it
+        // If title was extracted from file and no explicit --title was provided, use it
         if (parsed.title && !customTitle) {
           customTitle = parsed.title;
         }
         
-        // Use the message from file (override --message if both are provided)
+        // Use the message from file (this overrides --message if both are provided)
         message = parsed.message;
       } catch (error) {
         console.error(`\nError reading message file '${messageFilePath}':`, error);

@@ -14,10 +14,7 @@ describe('markdown', () => {
   afterEach(() => {
     // Clean up temporary directory
     if (fs.existsSync(tempDir)) {
-      fs.readdirSync(tempDir).forEach(file => {
-        fs.unlinkSync(path.join(tempDir, file));
-      });
-      fs.rmdirSync(tempDir);
+      fs.rmSync(tempDir, { recursive: true, force: true });
     }
   });
 
@@ -119,6 +116,17 @@ describe('markdown', () => {
 
       expect(result.title).toBe('Proper Heading');
       expect(result.message).toBe('#NoSpace\n\nContent.');
+    });
+
+    it('should not treat # with only spaces as heading', () => {
+      const filePath = path.join(tempDir, 'test.md');
+      const content = '#   \n\n# Valid Title\n\nContent.';
+      fs.writeFileSync(filePath, content);
+
+      const result = parseMarkdownFile(filePath);
+
+      expect(result.title).toBe('Valid Title');
+      expect(result.message).toBe('#   \n\nContent.');
     });
 
     it('should handle multiline content with various formatting', () => {

@@ -24,11 +24,24 @@ export function parseMarkdownFile(filePath: string): MarkdownParseResult {
   // Find the first level 1 heading
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
-    if (line.startsWith('# ') && line.length > 2) {
-      title = line.substring(2).trim();
-      titleLineIndex = i;
-      break;
+    if (line.startsWith('# ')) {
+      const extractedTitle = line.substring(2).trim();
+      if (extractedTitle) {
+        title = extractedTitle;
+        titleLineIndex = i;
+        break;
+      }
     }
+  }
+  
+  // Helper function to check if array has any non-empty lines
+  function hasContent(lines: string[]): boolean {
+    for (const line of lines) {
+      if (line.trim() !== '') {
+        return true;
+      }
+    }
+    return false;
   }
   
   // Build message from all content except the title line
@@ -38,7 +51,7 @@ export function parseMarkdownFile(filePath: string): MarkdownParseResult {
     const after = lines.slice(titleLineIndex + 1);
     
     // If there's content both before and after, we need to join them properly
-    if (before.some(line => line.trim() !== '') && after.some(line => line.trim() !== '')) {
+    if (hasContent(before) && hasContent(after)) {
       // Remove trailing empty lines from before
       while (before.length > 0 && before[before.length - 1].trim() === '') {
         before.pop();
