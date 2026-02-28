@@ -29,6 +29,6 @@
   },
   "dependencies": {
     "commander": "^14.0.2",
-    "minimatch": "^10.1.1"
+    "minimatch": "^10.2.4"
   }
 }
